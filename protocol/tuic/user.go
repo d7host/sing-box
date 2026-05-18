@@ -7,8 +7,10 @@ import (
 )
 
 func (h *Inbound) UpdateUsers(users []option.TUICUser) error {
+	h.access.Lock()
+	defer h.access.Unlock()
+
 	var userList []int
-	var userNameList []string
 	var userUUIDList [][16]byte
 	var userPasswordList []string
 	for index, user := range users {
@@ -19,12 +21,13 @@ func (h *Inbound) UpdateUsers(users []option.TUICUser) error {
 		if err != nil {
 			return exceptions.Cause(err, "invalid uuid for user ", index)
 		}
-		userList = append(userList, index)
-		userNameList = append(userNameList, user.Name)
+		id := h.nextUserID
+		h.nextUserID++
+		userList = append(userList, id)
+		h.userNameMap[id] = user.Name
 		userUUIDList = append(userUUIDList, userUUID)
 		userPasswordList = append(userPasswordList, user.Password)
 	}
 	h.server.UpdateUsers(userList, userUUIDList, userPasswordList)
-	h.userNameList = userNameList
 	return nil
 }
